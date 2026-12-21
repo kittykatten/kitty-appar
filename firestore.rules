@@ -1,0 +1,50 @@
+rules_version = '2';
+// Databasregler för Firebase-projektet "kitty-appar".
+// Varje app har en egen del av databasen under apps/<app> och egna regler här.
+// E-postadresserna fylls i direkt i Firebase-konsolen (Firestore → Rules),
+// aldrig i den här filen, eftersom repot är publikt.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null && request.auth.token.email_verified == true; }
+    function email() { return request.auth.token.email; }
+
+    // ---------- Lånet (apps/lan) ----------
+    function lanOwner() { return signedIn() && email() == 'AGARENS_EPOST'; }
+    function lanBorrower() { return signedIn() && email() == 'LANTAGARENS_EPOST'; }
+    function lanMember() { return lanOwner() || lanBorrower(); }
+
+    match /apps/lan {
+      allow read: if lanMember();
+      allow write: if lanOwner();
+
+      // Godkända betalningar: bara ägaren skriver
+      match /payments/{id} {
+        allow read: if lanMember();
+        allow write: if lanOwner();
+      }
+
+      // Väntande betalningar: låntagaren lägger till, ägaren godkänner eller avvisar
+      match /pending/{id} {
+        allow read: if lanMember();
+        allow create: if lanBorrower()
+          && request.resource.data.keys().hasOnly(['date', 'amount', 'note', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.status == 'pending'
+          && request.resource.data.amount is number
+          && request.resource.data.amount > 0 && request.resource.data.amount <= 100000
+          && request.resource.data.date is string && request.resource.data.date.size() == 10
+          && request.resource.data.note is string && request.resource.data.note.size() <= 200
+          && request.resource.data.createdBy == email()
+          && request.resource.data.createdAt == request.time;
+        allow update: if lanOwner();
+        allow delete: if lanMember();
+      }
+    }
+
+    // ---------- Nästa app läggs till här ----------
+
+    // Allt annat är stängt
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
