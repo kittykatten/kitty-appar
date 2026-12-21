@@ -25,7 +25,8 @@ Serielistan (`kittykatten/serielistan`, eget Firebase-projekt `serielistan`) och
 4. Inga personuppgifter i koden: namn, kontonummer, belopp och e-postadresser ligger i databasen eller i konsolens regler.
 5. Lägg till appen i tabellen ovan och på startsidan `index.html`.
 6. **Datum visas aldrig i amerikanskt format.** Använd inte webbläsarens `<input type="date">` eller `type="month"` (de följer enhetens språk och kan visa mm/dd/yyyy). Använd egna väljare för dag, månad och år på svenska, som `dateField` i `lan/app.js`. I text: "21 dec 2026" eller "21 december 2026"; i export: 2026-12-21.
-7. Kvoterna (1 GB lagring, 50 000 läsningar och 20 000 skrivningar per dag) delas mellan apparna. Småappar använder en bråkdel.
+7. **Varje app ska gå att installera** på Android och i Windows (Chrome/Edge): egen `manifest.webmanifest`, ikoner i 192 och 512 px och en `sw.js` utan cache, som i `lan/`.
+8. Kvoterna (1 GB lagring, 50 000 läsningar och 20 000 skrivningar per dag) delas mellan apparna. Småappar använder en bråkdel.
 
 ## Lånet
 
