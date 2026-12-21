@@ -6,6 +6,9 @@
 <meta name="theme-color" content="#2f7d6d">
 <meta name="robots" content="noindex">
 <title>Lånet</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -14,5 +17,6 @@
 <div id="sheet" hidden></div>
 <div id="toast" hidden></div>
 <script type="module" src="app.js"></script>
+<script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
