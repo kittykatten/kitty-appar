@@ -47,6 +47,28 @@ function words(n) {
   return ((th ? (th === 1 ? 'et' : under1000(th)) + 'tusen' : '') + under1000(rest)) + ' kronor';
 }
 
+// Svenska datumväljare (dag, månad, år) i stället för webbläsarens egna,
+// som visar amerikanskt format på engelskspråkiga datorer och telefoner.
+function dateField(id, value, { withDay = true, yearFrom, yearTo } = {}) {
+  const t = new Date();
+  const [vy, vm, vd] = String(value || '').split('-').map(Number);
+  const y0 = yearFrom ?? Math.min(t.getFullYear() - 1, vy || 9999), y1 = yearTo ?? Math.max(t.getFullYear() + 6, vy || 0);
+  const opt = (v, label, sel) => h('option', { value: String(v), selected: sel }, label);
+  const day = withDay ? h('select', { id: id + '-d', 'aria-label': 'Dag' }, Array.from({ length: 31 }, (_, i) => opt(i + 1, i + 1, (vd || t.getDate()) === i + 1))) : null;
+  const mon = h('select', { id: withDay ? id + '-m' : id, 'aria-label': 'Månad' }, MONTH.map((m, i) => opt(i + 1, m, (vm || t.getMonth() + 1) === i + 1)));
+  const yr = h('select', { id: id + '-y', 'aria-label': 'År' }, Array.from({ length: y1 - y0 + 1 }, (_, i) => opt(y0 + i, y0 + i, (vy || t.getFullYear()) === y0 + i)));
+  if (day) day.id = id;
+  const wrap = h('div', { class: 'datef' + (withDay ? '' : ' nod') }, day, mon, yr);
+  Object.defineProperty(wrap, 'value', { get() {
+    const y = Number(yr.value), m = Number(mon.value);
+    if (!withDay) return `${y}-${String(m).padStart(2, '0')}`;
+    const last = new Date(y, m, 0).getDate();
+    const d = Math.min(Number(day.value), last);
+    return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  } });
+  return wrap;
+}
+
 // ---------- Tillstånd ----------
 const params = new URLSearchParams(location.search);
 const demoRole = params.get('demo');
@@ -283,7 +305,9 @@ function settingsView() {
 function configForm(c, first) {
   const f = {};
   const field = (key, label, type = 'text', extra = {}) => h('div', {}, h('label', { for: 'f-' + key }, label),
-    f[key] = h('input', { id: 'f-' + key, type, value: c[key] ?? '', ...extra }));
+    f[key] = type === 'date' ? dateField('f-' + key, c[key] || (key === 'payoutDate' ? today() : ''), { yearFrom: 2024, yearTo: 2040 })
+      : type === 'month' ? dateField('f-' + key, c[key] ? c[key] + '-01' : '', { withDay: false, yearFrom: 2024, yearTo: 2040 })
+      : h('input', { id: 'f-' + key, type, value: c[key] ?? '', ...extra }));
   let err;
   return h('form', { onsubmit: async (e) => {
     e.preventDefault();
@@ -306,8 +330,9 @@ function configForm(c, first) {
       field('borrowerName', 'Låntagare (för- och efternamn)')),
     h('div', { class: 'card' },
       h('h2', {}, 'Lånet'),
-      h('div', { class: 'grid2' }, field('amount', 'Lånebelopp (kr)', 'text', { inputmode: 'decimal' }), field('payoutDate', 'Utbetalt', 'date')),
-      h('div', { class: 'grid2' }, field('goalStart', 'Målet räknas från', 'month'), field('monthly', 'Mål per månad (kr)', 'text', { inputmode: 'decimal' })),
+      h('div', { class: 'grid2' }, field('amount', 'Lånebelopp (kr)', 'text', { inputmode: 'decimal' }), field('monthly', 'Mål per månad (kr)', 'text', { inputmode: 'decimal' })),
+      field('payoutDate', 'Utbetalt', 'date'),
+      field('goalStart', 'Målet räknas från', 'month'),
       field('endDate', 'Helt återbetalt senast', 'date')),
     h('div', { class: 'card' },
       h('h2', {}, 'Konto för återbetalning'),
@@ -354,7 +379,7 @@ function openPaymentForm(p) {
       h('div', { class: 'title' }, edit ? 'Ändra betalning' : 'Ny betalning'),
       h('label', {}, 'Typ'), seg = h('div', { class: 'seg' }),
       h('label', { for: 'pa' }, 'Belopp (kr)'), amount = h('input', { id: 'pa', inputmode: 'decimal', value: p ? p.amount : '', oninput: () => upd() }),
-      h('label', { for: 'pd' }, 'Datum'), date = h('input', { id: 'pd', type: 'date', value: p ? p.date : today() }),
+      h('label', { for: 'pd' }, 'Datum'), date = dateField('pd', p ? p.date : today()),
       h('label', { for: 'pn' }, 'Anteckning (valfritt)'), note = h('input', { id: 'pn', maxlength: 200, placeholder: 't.ex. Swish, sportkontot…', value: p ? p.note || '' : '' }),
       preview = h('p', { class: 'note' }),
       h('button', { class: 'btn', type: 'submit' }, 'Spara'),
@@ -383,7 +408,7 @@ function openBorrowerForm() {
       h('div', { class: 'title' }, 'Jag har betalat'),
       h('p', { class: 'note' }, `Betalningen räknas när ${firstName(S.config.lenderName)} har sett att den har kommit in.`),
       h('label', { for: 'ba' }, 'Belopp (kr)'), amount = h('input', { id: 'ba', inputmode: 'decimal' }),
-      h('label', { for: 'bd' }, 'Datum'), date = h('input', { id: 'bd', type: 'date', value: today() }),
+      h('label', { for: 'bd' }, 'Datum'), date = dateField('bd', today()),
       h('label', { for: 'bn' }, 'Anteckning (valfritt)'), note = h('input', { id: 'bn', maxlength: 200, placeholder: 't.ex. Swish, överföring…' }),
       h('button', { class: 'btn', type: 'submit' }, 'Skicka'),
       h('button', { class: 'btn ghost', type: 'button', onclick: close }, 'Avbryt'),
