@@ -3,10 +3,10 @@
 // De är inte hemliga (de finns i varje webbapp som använder Firebase);
 // skyddet ligger i databasreglerna (firestore.rules).
 export const firebaseConfig = {
-  apiKey: "FYLL_I",
-  authDomain: "FYLL_I.firebaseapp.com",
-  projectId: "FYLL_I",
-  storageBucket: "FYLL_I.firebasestorage.app",
-  messagingSenderId: "FYLL_I",
-  appId: "FYLL_I"
+  apiKey: "AIzaSyAuyvSSSuKR-QPhI1z0tyCM4H5MlAIVEzA",
+  authDomain: "kitty-appar.firebaseapp.com",
+  projectId: "kitty-appar",
+  storageBucket: "kitty-appar.firebasestorage.app",
+  messagingSenderId: "526945224108",
+  appId: "1:526945224108:web:5425859dee94bbc47d2609"
 };
